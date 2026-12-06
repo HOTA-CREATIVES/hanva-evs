@@ -1,5 +1,5 @@
 User-agent: *
 Allow: /
-Disallow: /admin-inquiries
+Disallow: /admin
 
 Sitemap: https://haanaveviors.com/sitemap.xml

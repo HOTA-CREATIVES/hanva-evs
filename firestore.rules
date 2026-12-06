@@ -1,0 +1,285 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // This security rules file assumes the following data structures:
+    //
+    // Collection: portfolios
+    // Document ID: portfolio_{timestamp} or portfolio-{n}
+    // Access: Public read, Admin write
+    // Fields:
+    //   - rank: number (required, 0..10000) - display sort order
+    //   - title: string (required, 1..200) - project title
+    //   - description: string (required, 1..5000) - project description
+    //   - img: string (required, 1..2000, https/http URL or /asset path)
+    //   - category: string (required, 1..100) - service category
+    //   - tags: list (required, max 20 items) - tag labels
+    //   - featured: bool (optional) - featured flag
+    //   - location: string (optional, 0..200) - project location
+    //   - createdAt: string (optional, 0..64, immutable once set)
+    //   - updatedAt: string (optional, 0..64)
+    //
+    // Collection: testimonials
+    // Document ID: testimonial_{timestamp} or testimonial-{n}
+    // Access: Public read, Admin write
+    // Fields:
+    //   - rank: number (required, 0..10000) - display sort order
+    //   - name: string (required, 1..150) - client display name
+    //   - description: string (required, 1..3000) - testimonial quote
+    //   - workingtitle: string (required, 0..200) - client role/location
+    //   - tags: list (required, max 20 items) - rating/category tags
+    //   - portfolioId: string (optional, 0..100) - linked portfolio ID
+    //   - rating: number (optional, 1..5) - star rating
+    //   - isPublished: bool (optional) - visibility flag
+    //   - createdAt: string (optional, 0..64, immutable once set)
+    //   - updatedAt: string (optional, 0..64)
+    //
+    // Collection: gallery
+    // Document ID: gal_{timestamp} or gal-{n}
+    // Access: Public read, Admin write
+    // Fields:
+    //   - title: string (required, 1..200) - image caption/title
+    //   - category: string (required, 1..100) - gallery category
+    //   - img: string (required, 1..2000, https/http URL or /asset path)
+    //   - rank: number (required, 0..10000) - display sort order
+    //   - createdAt: string (optional, 0..64, immutable once set)
+    //
+    // Collection: settings
+    // Document ID: main
+    // Access: Public read, Admin write
+    // Fields:
+    //   - phone: string (required, 1..40)
+    //   - email: string (required, valid email, 3..150)
+    //   - address: string (required, 1..500)
+    //   - whatsappNumber: string (required, 1..30)
+    //   - heroEyebrow: string (required, 1..150)
+    //   - heroTitle: string (required, 1..300)
+    //   - heroSubtitle: string (required, 1..1000)
+    //
+    // Collection: inquiries
+    // Document ID: inq_{timestamp}
+    // Access: Public create (status == 'New'), Admin read/update/delete
+    // Fields:
+    //   - name: string (required, 1..150)
+    //   - email: string (required, valid email, 3..150)
+    //   - phone: string (optional, 0..40)
+    //   - service: string (required, 1..100)
+    //   - message: string (required, 1..5000)
+    //   - timestamp: string (required, 1..64, immutable on update)
+    //   - status: string (required, 'New' on create; 'New'|'Contacted'|'Completed' on update)
+    //   - notes: string (optional, 0..2000, admin-only)
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Single-admin dashboard: authenticated Firebase Auth users are treated as admin.
+    // Ensure public self-registration is disabled in Firebase Auth Console, or
+    // enforce custom claims (`request.auth.token.admin == true`) for multi-user setups.
+    function isAdmin() {
+      return isAuthenticated();
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function validStringLength(field, minLen, maxLen) {
+      return request.resource.data[field] is string &&
+        request.resource.data[field].size() >= minLen &&
+        request.resource.data[field].size() <= maxLen;
+    }
+
+    function isValidOptionalString(field, minLen, maxLen) {
+      return !(field in request.resource.data) ||
+        (request.resource.data[field] is string &&
+         request.resource.data[field].size() >= minLen &&
+         request.resource.data[field].size() <= maxLen);
+    }
+
+    function isValidOptionalBool(field) {
+      return !(field in request.resource.data) ||
+        request.resource.data[field] is bool;
+    }
+
+    function isValidEmail(email) {
+      return email is string &&
+        email.size() >= 3 &&
+        email.size() <= 150 &&
+        email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    function isValidImageRef(img) {
+      return img is string &&
+        img.size() >= 1 &&
+        img.size() <= 2000 &&
+        (img.matches("^https://.*") ||
+         img.matches("^http://.*") ||
+         img.matches("^/.*"));
+    }
+
+    function isValidList(list, maxSize) {
+      return list is list && list.size() <= maxSize;
+    }
+
+    function isCreatedAtImmutable() {
+      return !('createdAt' in resource.data) ||
+        request.resource.data.createdAt == resource.data.createdAt;
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    // ===============================================================
+    // Domain Validators (Used in BOTH create and update)
+    // ===============================================================
+
+    function isValidPortfolio(data) {
+      return hasRequiredFields(['rank', 'title', 'description', 'img', 'category', 'tags']) &&
+        hasOnlyAllowedFields([
+          'rank', 'title', 'description', 'img', 'category', 'tags',
+          'featured', 'location', 'createdAt', 'updatedAt'
+        ]) &&
+        data.rank is number && data.rank >= 0 && data.rank <= 10000 &&
+        validStringLength('title', 1, 200) &&
+        validStringLength('description', 1, 5000) &&
+        isValidImageRef(data.img) &&
+        validStringLength('category', 1, 100) &&
+        isValidList(data.tags, 20) &&
+        (data.tags.size() == 0 || (data.tags[0] is string && data.tags[0].size() <= 50)) &&
+        isValidOptionalBool('featured') &&
+        isValidOptionalString('location', 0, 200) &&
+        isValidOptionalString('createdAt', 0, 64) &&
+        isValidOptionalString('updatedAt', 0, 64);
+    }
+
+    function isValidTestimonial(data) {
+      return hasRequiredFields(['rank', 'name', 'description', 'workingtitle', 'tags']) &&
+        hasOnlyAllowedFields([
+          'rank', 'name', 'description', 'workingtitle', 'tags',
+          'portfolioId', 'rating', 'isPublished', 'createdAt', 'updatedAt'
+        ]) &&
+        data.rank is number && data.rank >= 0 && data.rank <= 10000 &&
+        validStringLength('name', 1, 150) &&
+        validStringLength('description', 1, 3000) &&
+        validStringLength('workingtitle', 0, 200) &&
+        isValidList(data.tags, 20) &&
+        (data.tags.size() == 0 || (data.tags[0] is string && data.tags[0].size() <= 50)) &&
+        isValidOptionalString('portfolioId', 0, 100) &&
+        (!('rating' in data) || (data.rating is number && data.rating >= 1 && data.rating <= 5)) &&
+        isValidOptionalBool('isPublished') &&
+        isValidOptionalString('createdAt', 0, 64) &&
+        isValidOptionalString('updatedAt', 0, 64);
+    }
+
+    function isValidGalleryItem(data) {
+      return hasRequiredFields(['title', 'category', 'img', 'rank']) &&
+        hasOnlyAllowedFields(['title', 'category', 'img', 'rank', 'createdAt']) &&
+        validStringLength('title', 1, 200) &&
+        validStringLength('category', 1, 100) &&
+        isValidImageRef(data.img) &&
+        data.rank is number && data.rank >= 0 && data.rank <= 10000 &&
+        isValidOptionalString('createdAt', 0, 64);
+    }
+
+    function isValidSettings(data) {
+      return hasRequiredFields([
+          'phone', 'email', 'address', 'whatsappNumber',
+          'heroEyebrow', 'heroTitle', 'heroSubtitle'
+        ]) &&
+        hasOnlyAllowedFields([
+          'phone', 'email', 'address', 'whatsappNumber',
+          'heroEyebrow', 'heroTitle', 'heroSubtitle'
+        ]) &&
+        validStringLength('phone', 1, 40) &&
+        isValidEmail(data.email) &&
+        validStringLength('address', 1, 500) &&
+        validStringLength('whatsappNumber', 1, 30) &&
+        validStringLength('heroEyebrow', 1, 150) &&
+        validStringLength('heroTitle', 1, 300) &&
+        validStringLength('heroSubtitle', 1, 1000);
+    }
+
+    function isValidInquiry(data) {
+      return hasRequiredFields(['name', 'email', 'service', 'message', 'status', 'timestamp']) &&
+        hasOnlyAllowedFields([
+          'name', 'email', 'phone', 'service', 'message', 'timestamp', 'status', 'notes'
+        ]) &&
+        validStringLength('name', 1, 150) &&
+        isValidEmail(data.email) &&
+        isValidOptionalString('phone', 0, 40) &&
+        validStringLength('service', 1, 100) &&
+        validStringLength('message', 1, 5000) &&
+        validStringLength('timestamp', 1, 64) &&
+        data.status in ['New', 'Contacted', 'Completed'] &&
+        isValidOptionalString('notes', 0, 2000);
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    match /portfolios/{portfolioId} {
+      allow read: if true;
+      allow create: if isAdmin() && isValidPortfolio(request.resource.data);
+      allow update: if isAdmin() && isValidPortfolio(request.resource.data) && isCreatedAtImmutable();
+      allow delete: if isAdmin();
+    }
+
+    match /testimonials/{testimonialId} {
+      allow read: if true;
+      allow create: if isAdmin() && isValidTestimonial(request.resource.data);
+      allow update: if isAdmin() && isValidTestimonial(request.resource.data) && isCreatedAtImmutable();
+      allow delete: if isAdmin();
+    }
+
+    match /gallery/{galleryId} {
+      allow read: if true;
+      allow create: if isAdmin() && isValidGalleryItem(request.resource.data);
+      allow update: if isAdmin() && isValidGalleryItem(request.resource.data) && isCreatedAtImmutable();
+      allow delete: if isAdmin();
+    }
+
+    match /settings/{settingId} {
+      allow read: if true;
+      allow create: if isAdmin() && settingId == 'main' && isValidSettings(request.resource.data);
+      allow update: if isAdmin() && settingId == 'main' && isValidSettings(request.resource.data);
+      allow delete: if isAdmin() && settingId == 'main';
+    }
+
+    match /inquiries/{inquiryId} {
+      // Inquiries contain PII (email, phone, message) - restrict reads to admin only.
+      allow read: if isAdmin();
+      // Public contact form submission: must start in 'New' status and cannot inject admin notes.
+      allow create: if isValidInquiry(request.resource.data) &&
+        request.resource.data.status == 'New' &&
+        !('notes' in request.resource.data);
+      // Admin status/notes updates: preserve submitter details and timestamp.
+      allow update: if isAdmin() &&
+        isValidInquiry(request.resource.data) &&
+        areImmutableFieldsUnchanged(['name', 'email', 'phone', 'service', 'message', 'timestamp']);
+      allow delete: if isAdmin();
+    }
+
+    // Default deny all other collections and subcollections
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

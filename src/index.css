@@ -1,206 +1,76 @@
-@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&display=swap');
 @import "tailwindcss";
+@import "swiper/css";
 
 @theme {
-  --font-serif: "Playfair Display", Georgia, serif;
-  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --font-montserrat: "Montserrat", sans-serif;
+  --font-sans: "Google Sans", "Product Sans", "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-serif: "Google Sans", "Product Sans", "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-title: "Google Sans", "Product Sans", "Plus Jakarta Sans", sans-serif;
+  --color-orion-orange: #dfa631;
 }
 
 @layer base {
+  * {
+    font-family: "Google Sans", "Product Sans", "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+
   html {
     scroll-behavior: smooth;
     overflow-x: hidden;
   }
   
   body {
-    background-color: #031F12; /* Premium Deep Forest Green */
-    color: #FAFAFA;
-    font-family: var(--font-sans);
+    background-color: #ffffff;
+    color: #18181b;
+    font-family: "Google Sans", "Product Sans", "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     overflow-x: hidden;
-    transition: background-color 0.5s ease, color 0.5s ease;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 
-  /* Light Theme Overrides (Alabaster Minimalist Design Language) */
-  html.light body {
-    background-color: #FAFAFA;
-    color: #1A1A1A;
-  }
-
-  /* Dark Theme color overrides for Forest Green branding */
-  .bg-stone-950 {
-    background-color: #031F12 !important; /* Deep forest green background override */
-  }
-
-  .bg-stone-900 {
-    background-color: #052A19 !important; /* Sleek forest green card override */
-  }
-
-  .bg-stone-950\/40 {
-    background-color: #031F12\/40 !important;
-  }
-
-  .bg-stone-950\/80 {
-    background-color: #031F12\/80 !important;
-  }
-
-  .bg-stone-900\/20 {
-    background-color: #052A19\/20 !important;
-  }
-
-  .border-stone-900 {
-    border-color: #073C23 !important; /* Elegant dark-forest borders */
-  }
-
-  .border-stone-850 {
-    border-color: #09472A !important;
-  }
-
-  .border-stone-800 {
-    border-color: #0A502F !important;
-  }
-
-  .border-stone-800\/20 {
-    border-color: #0A502F\/20 !important;
-  }
-
-  .divide-stone-900 > :not([hidden]) ~ :not([hidden]) {
-    border-color: #073C23 !important;
-  }
-
-  .divide-stone-900\/60 > :not([hidden]) ~ :not([hidden]) {
-    border-color: #073C23\/60 !important;
-  }
-
-  /* Light Theme Specific Class Resets */
-  html.light .bg-stone-950 {
-    background-color: #FAFAFA !important;
-  }
-
-  html.light .bg-stone-900 {
-    background-color: #F5F5F5 !important;
-  }
-
-  html.light .bg-stone-950\/40 {
-    background-color: #FAFAFA\/40 !important;
-  }
-
-  html.light .bg-stone-950\/80 {
-    background-color: #FAFAFA\/80 !important;
-  }
-
-  html.light .bg-stone-900\/20 {
-    background-color: #F0F0F0\/25 !important;
-  }
-
-  html.light .text-white {
-    color: #0A0A0A !important;
-  }
-
-  html.light .text-stone-300 {
-    color: #4A4A4A !important;
-  }
-
-  html.light .text-stone-400 {
-    color: #666666 !important;
-  }
-
-  html.light .border-stone-900 {
-    border-color: #E5E5E5 !important;
-  }
-
-  html.light .border-stone-850 {
-    border-color: #EBEBEB !important;
-  }
-
-  html.light .border-stone-800 {
-    border-color: #D6D6D6 !important;
-  }
-
-  html.light .border-stone-800\/20 {
-    border-color: #A3A3A3\/15 !important;
-  }
-
-  html.light .divide-stone-900 > :not([hidden]) ~ :not([hidden]) {
-    border-color: #E5E5E5 !important;
-  }
-
-  html.light .divide-stone-900\/60 > :not([hidden]) ~ :not([hidden]) {
-    border-color: #EBEBEB !important;
-  }
-
-  /* Form Fields Styling */
-  input, select, textarea {
-    background-color: #031C10 !important;
-    border-color: #073C23 !important;
-    color: #FAFAFA !important;
-  }
-
-  html.light input,
-  html.light select,
-  html.light textarea {
-    background-color: #FFFFFF !important;
-    border-color: #E5E5E5 !important;
-    color: #1A1A1A !important;
-  }
-
-  input:focus, select:focus, textarea:focus {
-    border-color: #D4AF37 !important;
-  }
-
-  html.light input:focus,
-  html.light select:focus,
-  html.light textarea:focus {
-    border-color: #D4AF37 !important;
+  h1, h2, h3, h4, h5, h6 {
+    font-family: "Google Sans", "Product Sans", "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    letter-spacing: -0.02em;
   }
 }
 
-/* 4. Custom Architectural Thin Scrollbars */
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+.text-orion-orange {
+  color: #dfa631 !important;
 }
 
-::-webkit-scrollbar-track {
-  background: #031F12;
+.bg-orion-orange {
+  background-color: #dfa631 !important;
 }
 
-html.light ::-webkit-scrollbar-track {
-  background: #FAFAFA;
+.border-orion-orange {
+  border-color: #dfa631 !important;
 }
 
-::-webkit-scrollbar-thumb {
-  background: #073C23;
-  border-radius: 4px;
-  transition: all 0.3s;
+.container {
+  width: 100%;
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: 1rem;
+  padding-right: 1rem;
 }
 
-::-webkit-scrollbar-thumb:hover {
-  background: #D4AF37;
+@media (min-width: 768px) {
+  .container {
+    padding-left: 2rem;
+    padding-right: 2rem;
+  }
 }
 
-html.light ::-webkit-scrollbar-thumb {
-  background: #E5E5E5;
+@media (min-width: 1024px) {
+  .container {
+    padding-left: 3rem;
+    padding-right: 3rem;
+  }
 }
 
-html.light ::-webkit-scrollbar-thumb:hover {
-  background: #C5A028;
-}
-
-/* 5. Custom Floating Inputs Typography Tweaks */
-input, select, textarea {
-  transition: border-color 0.4s ease, box-shadow 0.4s ease;
-}
-
-input:focus, select:focus, textarea:focus {
-  box-shadow: 0 0 10px rgba(212, 175, 55, 0.1);
-}
-
-/* 6. Utility to hide scrollbars while preserving scroll functionality */
-.no-scrollbar::-webkit-scrollbar {
-  display: none;
-}
-.no-scrollbar {
-  -ms-overflow-style: none;  /* IE and Edge */
-  scrollbar-width: none;  /* Firefox */
+@media (min-width: 1280px) {
+  .container {
+    padding-left: 4rem;
+    padding-right: 4rem;
+  }
 }
